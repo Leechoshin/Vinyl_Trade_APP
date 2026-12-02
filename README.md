@@ -53,6 +53,7 @@
 5. **Authentication → Providers → Email**: 테스트 중에는 "Confirm email"을 꺼 두면 편합니다.
 
 ### 2. 앱 (Flutter)
+Flutter 3.47 이상이 필요합니다 (`material_ui` 패키지 사용).
 ```
 cd app
 flutter create . --platforms=android,ios --project-name vinyl_price   # 처음 한 번

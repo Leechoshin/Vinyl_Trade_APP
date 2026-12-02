@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/grade.dart';
 import '../services/api.dart';
@@ -73,7 +73,7 @@ class _ReportPriceSheetState extends State<ReportPriceSheet> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<Grade>(
-              value: _grade,
+              initialValue: _grade,
               isExpanded: true,
               decoration: const InputDecoration(labelText: '판 등급'),
               items: [
@@ -84,7 +84,7 @@ class _ReportPriceSheetState extends State<ReportPriceSheet> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              value: _source,
+              initialValue: _source,
               decoration: const InputDecoration(labelText: '어디서 거래했나요'),
               items: [
                 for (final e in tradeSources.entries) DropdownMenuItem(value: e.key, child: Text(e.value)),
