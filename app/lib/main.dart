@@ -6,8 +6,36 @@ import 'screens/search_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Supabase.initialize(url: AppConfig.supabaseUrl, publishableKey: AppConfig.supabaseAnonKey);
+  if (!AppConfig.isConfigured) {
+    runApp(const _MissingConfigApp());
+    return;
+  }
+  await Supabase.initialize(url: AppConfig.supabaseUrl, publishableKey: AppConfig.supabaseKey);
   runApp(const VinylPriceApp());
+}
+
+/// env.json 없이 실행했을 때 보여 주는 안내 화면
+class _MissingConfigApp extends StatelessWidget {
+  const _MissingConfigApp();
+
+  @override
+  Widget build(BuildContext context) {
+    return const MaterialApp(
+      home: Scaffold(
+        body: Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text(
+              '서버 주소와 키가 없어요.\n\n'
+              'app/env.json 파일에 SUPABASE_URL 과 SUPABASE_PUBLISHABLE_KEY 를 적고\n'
+              'flutter run --dart-define-from-file=env.json 으로 실행해 주세요.',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class VinylPriceApp extends StatelessWidget {
