@@ -40,10 +40,12 @@
 3. 서버 함수 올리기 ([Supabase CLI](https://supabase.com/docs/guides/cli) 필요):
    ```
    supabase link --project-ref <프로젝트 ID>
-   supabase functions deploy discogs
+   supabase functions deploy discogs --no-verify-jwt
    supabase functions deploy update-fx
    supabase secrets set DISCOGS_TOKEN=<Discogs 토큰> KOREAEXIM_API_KEY=<환율 API 키>
    ```
+   - `discogs` 함수는 로그인 없이 검색해야 하므로 `--no-verify-jwt`로 올립니다. 이게 없으면 새 Publishable 키로는 401이 납니다.
+   - 비밀 값은 대시보드의 **Edge Functions → Secrets**에서 넣어도 됩니다.
    - Discogs 토큰: Discogs 계정 → Settings → Developers → Generate token
    - 환율 API 키: 한국수출입은행 오픈 API에서 신청
 4. **Integrations → Cron**에서 평일 11:30(한국 시간)에 `update-fx` 함수를 부르도록 예약합니다. 키가 없으면 SQL Editor에서 직접 넣어도 됩니다:
@@ -53,12 +55,15 @@
 5. **Authentication → Providers → Email**: 테스트 중에는 "Confirm email"을 꺼 두면 편합니다.
 
 ### 2. 앱 (Flutter)
+Flutter 3.47 이상이 필요합니다 (`material_ui` 패키지 사용).
 ```
 cd app
 flutter create . --platforms=android,ios --project-name vinyl_price   # 처음 한 번
 flutter pub get
-flutter run --dart-define=SUPABASE_URL=https://xxxx.supabase.co --dart-define=SUPABASE_ANON_KEY=<anon 키>
+copy env.example.json env.json    # 처음 한 번. env.json 에 프로젝트 URL 과 Publishable 키를 적습니다
+flutter run --dart-define-from-file=env.json
 ```
+URL과 키는 Supabase 대시보드의 **Project Settings → API Keys**(Publishable key)와 **Data API**(Project URL)에 있습니다. `env.json`은 git에 올라가지 않습니다.
 출시(release) 빌드 전에 `android/app/src/main/AndroidManifest.xml`에 아래를 추가하세요.
 ```xml
 <uses-permission android:name="android.permission.INTERNET"/>

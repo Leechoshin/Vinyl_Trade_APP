@@ -8,3 +8,4 @@ app/pubspec.lock
 .env
 *.env
 supabase/.temp/
+app/env.json

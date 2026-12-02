@@ -12,6 +12,8 @@ String errorText(Object e) {
   if (e is FunctionException) {
     final d = e.details;
     if (d is Map && d['error'] != null) return d['error'].toString();
+    if (e.status == 401) return '서버가 앱 키를 거부했어요 (401). discogs 함수를 --no-verify-jwt 로 배포했는지 확인해 주세요.';
+    if (e.status == 404) return '서버 함수를 찾을 수 없어요 (404). discogs 함수를 배포했는지 확인해 주세요.';
     return '서버 오류 (${e.status})';
   }
   if (e is PostgrestException) return e.message;

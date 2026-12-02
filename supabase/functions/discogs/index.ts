@@ -30,6 +30,7 @@ async function discogs(path: string) {
       Authorization: `Discogs token=${Deno.env.get("DISCOGS_TOKEN")}`,
     },
   });
+  if (res.status === 401) throw new HttpError(502, "Discogs 토큰(DISCOGS_TOKEN)이 없거나 틀렸어요. Supabase의 Edge Function Secrets를 확인해 주세요");
   if (res.status === 404) throw new HttpError(404, "Discogs 에서 찾을 수 없어요");
   if (res.status === 429) throw new HttpError(503, "잠시 요청이 많아요. 조금 뒤에 다시 시도해 주세요");
   if (!res.ok) throw new HttpError(502, `Discogs 오류 (${res.status})`);
