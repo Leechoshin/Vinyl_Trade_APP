@@ -5,7 +5,17 @@ import '../models/release.dart';
 
 SupabaseClient get _db => Supabase.instance.client;
 
-bool get isLoggedIn => _db.auth.currentSession != null;
+/// 로그인 화면 없이 쓰기 위해, 처음 거래가를 남기거나 신고할 때 자동으로 익명 계정을 만듭니다.
+/// (Supabase → Authentication → Sign In / Providers → "Allow anonymous sign-ins" 를 켜야 합니다.)
+/// 같은 폰에서는 같은 익명 계정이 유지되어 "내 거래가" 삭제와 하루 1건 제한이 그대로 동작합니다.
+Future<void> ensureSignedIn() async {
+  if (_db.auth.currentSession != null) return;
+  try {
+    await _db.auth.signInAnonymously();
+  } on AuthException catch (e) {
+    throw AuthException('익명 로그인이 꺼져 있어요. Supabase에서 "Allow anonymous sign-ins"를 켜 주세요. (${e.message})');
+  }
+}
 
 /// 서버가 보낸 오류 문구를 그대로 보여주기 위한 변환
 String errorText(Object e) {

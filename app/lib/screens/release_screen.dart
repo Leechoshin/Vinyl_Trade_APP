@@ -90,10 +90,6 @@ class _ReleaseScreenState extends State<ReleaseScreen> {
   }
 
   Future<void> _flag(RecentReport r) async {
-    if (!isLoggedIn) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('신고하려면 로그인이 필요해요')));
-      return;
-    }
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -107,6 +103,7 @@ class _ReleaseScreenState extends State<ReleaseScreen> {
     );
     if (ok != true) return;
     try {
+      await ensureSignedIn();
       await Api.flagReport(r.id, '가격이 이상해요');
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('신고했어요')));
     } catch (e) {

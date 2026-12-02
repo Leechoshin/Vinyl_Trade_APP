@@ -22,7 +22,7 @@
 | `supabase/functions/update-fx/` | 하루 한 번 환율 저장 (한국수출입은행 API) |
 | `supabase/tests/` | DB 테스트 19개 |
 | `supabase/functions/_shared/pricing.test.ts` | 등급 대응·원화 환산 테스트 5개 |
-| `app/` | Flutter 앱: 검색, 음반 상세, 거래가 남기기, 로그인 |
+| `app/` | Flutter 앱: 검색, 음반 상세, 거래가 남기기 (로그인 화면 없음, 익명 계정) |
 
 ## Discogs 약관 (꼭 지킬 것)
 
@@ -52,7 +52,7 @@
    ```sql
    insert into fx_rates values ('USD', current_date, 1390, 'manual');
    ```
-5. **Authentication → Providers → Email**: 테스트 중에는 "Confirm email"을 꺼 두면 편합니다.
+5. **Authentication → Sign In / Providers**에서 **Allow anonymous sign-ins**를 켭니다. 앱에는 로그인 화면이 없고, 거래가를 처음 남기거나 신고할 때 폰마다 익명 계정이 자동으로 만들어집니다. 사용자가 많아지면 남용을 막기 위해 CAPTCHA나 정식 로그인을 붙이세요.
 
 ### 2. 앱 (Flutter)
 Flutter 3.47 이상이 필요합니다 (`material_ui` 패키지 사용).

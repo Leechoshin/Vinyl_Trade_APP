@@ -2,9 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/grade.dart';
 import '../services/api.dart';
-import 'login_screen.dart';
 
-/// 거래가 남기기 (아래에서 올라오는 창). 로그인이 안 돼 있으면 먼저 로그인.
+/// 거래가 남기기 (아래에서 올라오는 창). 로그인 화면 없이 익명 계정으로 저장.
 class ReportPriceSheet extends StatefulWidget {
   const ReportPriceSheet({super.key, required this.releaseId});
 
@@ -23,10 +22,6 @@ class _ReportPriceSheetState extends State<ReportPriceSheet> {
   String? _error;
 
   Future<void> _save() async {
-    if (!isLoggedIn) {
-      final ok = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => const LoginScreen()));
-      if (ok != true || !mounted) return;
-    }
     final price = int.tryParse(_price.text.replaceAll(RegExp(r'[^0-9]'), ''));
     if (price == null || price < 1000) {
       setState(() => _error = '1,000원 이상으로 입력해 주세요');
@@ -37,6 +32,7 @@ class _ReportPriceSheetState extends State<ReportPriceSheet> {
       _error = null;
     });
     try {
+      await ensureSignedIn();
       await Api.addReport(
         releaseId: widget.releaseId,
         priceKrw: price,
@@ -113,7 +109,7 @@ class _ReportPriceSheetState extends State<ReportPriceSheet> {
               width: double.infinity,
               child: FilledButton(
                 onPressed: _busy ? null : _save,
-                child: Text(isLoggedIn ? '남기기' : '로그인하고 남기기'),
+                child: const Text('남기기'),
               ),
             ),
           ],
