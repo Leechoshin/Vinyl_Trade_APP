@@ -10,8 +10,9 @@ Future<void> main() async {
     runApp(const _MissingConfigApp());
     return;
   }
-  await Supabase.initialize(url: AppConfig.supabaseUrl, publishableKey: AppConfig.supabaseKey);
-  runApp(const VinylPriceApp());
+  // 서버 준비를 기다리지 않고 바로 시작 애니메이션을 띄웁니다. (준비는 애니메이션 동안 같이 진행)
+  final ready = Supabase.initialize(url: AppConfig.supabaseUrl, publishableKey: AppConfig.supabaseKey);
+  runApp(VinylPriceApp(ready: ready));
 }
 
 /// env.json 없이 실행했을 때 보여 주는 안내 화면
@@ -39,7 +40,9 @@ class _MissingConfigApp extends StatelessWidget {
 }
 
 class VinylPriceApp extends StatelessWidget {
-  const VinylPriceApp({super.key});
+  const VinylPriceApp({super.key, required this.ready});
+
+  final Future<void> ready;
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +54,7 @@ class VinylPriceApp extends StatelessWidget {
         brightness: Brightness.dark,
         useMaterial3: true,
       ),
-      home: const SplashScreen(),
+      home: SplashScreen(ready: ready),
     );
   }
 }
