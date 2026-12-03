@@ -6,7 +6,10 @@ import 'search_screen.dart';
 /// LP가 33⅓ 회전 속도로 돌면서 앱 이름이 떠오르고, 잠시 뒤 검색 화면으로 넘어갑니다.
 /// 화면을 누르면 바로 넘어갑니다.
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key});
+  const SplashScreen({super.key, this.ready});
+
+  /// 서버 준비(Supabase 초기화). 애니메이션이 도는 동안 같이 진행하고, 둘 다 끝나면 넘어갑니다.
+  final Future<void>? ready;
 
   /// 안드로이드 기본 시작 화면(flutter_native_splash)과 같은 배경색.
   /// 바꿀 때는 pubspec.yaml 의 flutter_native_splash 색도 같이 바꿔 주세요.
@@ -29,15 +32,28 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
       AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
 
   bool _left = false;
+  bool _ready = false;
+  String? _error;
 
   @override
   void initState() {
     super.initState();
     _intro.forward().whenComplete(_goNext);
+    _prepare();
+  }
+
+  Future<void> _prepare() async {
+    try {
+      await (widget.ready ?? Future<void>.value()).timeout(const Duration(seconds: 15));
+      _ready = true;
+      if (_intro.isCompleted) _goNext();
+    } catch (e) {
+      if (mounted) setState(() => _error = '서버에 연결하지 못했어요. 인터넷을 확인하고 앱을 다시 켜 주세요.\n($e)');
+    }
   }
 
   void _goNext() {
-    if (_left || !mounted) return;
+    if (_left || !_ready || !mounted) return;
     _left = true;
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
@@ -121,6 +137,19 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                       ),
                     ),
                   ),
+                  if (_error != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 32, 24, 0),
+                      child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: SplashScreen.cream)),
+                    ),
+                  if (_error == null && !_ready && _intro.isCompleted)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 32),
+                      child: SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: SplashScreen.amber),
+                      ),
+                    ),
                 ],
               );
             },
