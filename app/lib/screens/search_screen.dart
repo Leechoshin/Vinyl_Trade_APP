@@ -101,7 +101,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('LP 시세'),
+        title: const Text('컬렉팅바이닐'),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(64),
           child: Padding(

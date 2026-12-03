@@ -60,11 +60,16 @@ Flutter 3.47 이상이 필요합니다 (`material_ui` 패키지 사용).
 cd app
 flutter create . --platforms=android,ios --project-name vinyl_price   # 처음 한 번
 flutter pub get
+dart run tool/set_app_name.dart        # 처음 한 번. 앱 이름을 '컬렉팅바이닐'로 + 인터넷 권한
+dart run flutter_launcher_icons        # 처음 한 번. LP 모양 앱 아이콘
+dart run flutter_native_splash:create  # 처음 한 번. 앱을 누르자마자 보이는 시작 화면
 copy env.example.json env.json    # 처음 한 번. env.json 에 프로젝트 URL 과 Publishable 키를 적습니다
 flutter run --dart-define-from-file=env.json
 ```
+앱 아이콘과 시작 화면 그림은 `app/assets/branding/`에 있습니다. 그림을 바꾼 뒤 위의 아이콘·시작 화면 명령을 다시 실행하세요. 시작 애니메이션은 `app/lib/screens/splash_screen.dart`입니다.
+
 URL과 키는 Supabase 대시보드의 **Project Settings → API Keys**(Publishable key)와 **Data API**(Project URL)에 있습니다. `env.json`은 git에 올라가지 않습니다.
-출시(release) 빌드 전에 `android/app/src/main/AndroidManifest.xml`에 아래를 추가하세요.
+출시(release) 빌드에는 `android/app/src/main/AndroidManifest.xml`에 아래가 있어야 합니다. `dart run tool/set_app_name.dart`가 자동으로 넣어 줍니다.
 ```xml
 <uses-permission android:name="android.permission.INTERNET"/>
 <queries>
