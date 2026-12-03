@@ -32,8 +32,12 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
   // 33⅓ rpm = 한 바퀴에 1.8초
   late final AnimationController _spin =
       AnimationController(vsync: this, duration: const Duration(milliseconds: 1800))..repeat();
-  late final AnimationController _intro =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
+  // 휴대폰에서 '애니메이션 끄기'를 켜 두어도 시간이 줄어들지 않게 preserve
+  late final AnimationController _intro = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 3400),
+    animationBehavior: AnimationBehavior.preserve,
+  );
 
   bool _left = false;
   bool _ready = false;
@@ -42,8 +46,18 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
   @override
   void initState() {
     super.initState();
-    _intro.forward().whenComplete(_goNext);
     _prepare();
+    // 첫 화면이 실제로 그려지고 LP 그림이 준비된 뒤에 애니메이션을 시작합니다.
+    // (그 전에 시작하면 느린 에뮬레이터에서는 글씨가 나오기 전에 이미 끝나 버릴 수 있어요)
+    WidgetsBinding.instance.addPostFrameCallback((_) => _startIntro());
+  }
+
+  Future<void> _startIntro() async {
+    try {
+      await precacheImage(const AssetImage('assets/branding/vinyl.png'), context);
+    } catch (_) {}
+    if (!mounted) return;
+    _intro.forward().whenComplete(_goNext);
   }
 
   Future<void> _prepare() async {
@@ -80,10 +94,10 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
 
   @override
   Widget build(BuildContext context) {
-    // 0~0.35: LP가 살짝 커졌다가 위로 올라감 / 0.25~0.55: 앱 이름 / 0.4~0.7: 부제
-    final lift = _phase(0.0, 0.35);
-    final title = _phase(0.25, 0.55);
-    final subtitle = _phase(0.4, 0.7);
+    // 0~0.25: LP가 살짝 커지며 위로 올라감 / 0.1~0.3: 앱 이름 / 0.2~0.4: 부제 / 나머지: 그대로 보여 줌
+    final lift = _phase(0.0, 0.25);
+    final title = _phase(0.1, 0.3);
+    final subtitle = _phase(0.2, 0.4);
     final reduceMotion = MediaQuery.of(context).disableAnimations;
 
     return GestureDetector(
