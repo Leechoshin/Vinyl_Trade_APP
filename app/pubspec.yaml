@@ -26,6 +26,10 @@ flutter:
   uses-material-design: true
   assets:
     - assets/branding/vinyl.png
+  fonts:
+    - family: SongMyung
+      fonts:
+        - asset: assets/fonts/SongMyung-Regular.ttf
 
 # 앱 아이콘 (LP 모양). 그림을 바꾼 뒤: dart run flutter_launcher_icons
 flutter_launcher_icons:
@@ -42,8 +46,8 @@ flutter_launcher_icons:
 # 앱을 누르자마자 보이는 기본 시작 화면. 색은 lib/screens/splash_screen.dart 와 같아야 합니다.
 # 바꾼 뒤: dart run flutter_native_splash:create
 flutter_native_splash:
-  color: "#2A1D19"
+  color: "#000000"
   image: assets/branding/splash.png
   android_12:
-    color: "#2A1D19"
+    color: "#000000"
     image: assets/branding/splash_android12.png

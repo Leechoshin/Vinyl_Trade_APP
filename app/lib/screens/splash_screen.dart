@@ -5,6 +5,7 @@ import 'search_screen.dart';
 /// 앱을 켜면 처음 보이는 화면.
 /// LP가 33⅓ 회전 속도로 돌면서 앱 이름이 떠오르고, 잠시 뒤 검색 화면으로 넘어갑니다.
 /// 화면을 누르면 바로 넘어갑니다.
+/// 나중에 회원가입·로그인 버튼을 넣을 때는 이 화면 아래쪽(앱 이름 밑)에 붙이면 됩니다.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key, this.ready});
 
@@ -13,9 +14,12 @@ class SplashScreen extends StatefulWidget {
 
   /// 안드로이드 기본 시작 화면(flutter_native_splash)과 같은 배경색.
   /// 바꿀 때는 pubspec.yaml 의 flutter_native_splash 색도 같이 바꿔 주세요.
-  static const background = Color(0xFF2A1D19);
+  static const background = Color(0xFF000000);
   static const cream = Color(0xFFF4EBDD);
   static const amber = Color(0xFFE89634);
+
+  /// 옛날 명조 느낌의 글씨체 (송명, 무료 OFL 글꼴). assets/fonts/ 에 들어 있습니다.
+  static const retroFont = 'SongMyung';
 
   /// 안드로이드 기본 시작 화면의 LP 크기(dp)와 맞춘 값. 그래야 넘어갈 때 튀지 않습니다.
   static const discSize = 146.0;
@@ -97,7 +101,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                 children: [
                   // 기본 시작 화면과 같은 자리에서 시작해서 위로 올라가도록, 아래 글자 높이만큼 비워 둡니다.
                   Transform.translate(
-                    offset: Offset(0, 60 * (1 - t)),
+                    offset: Offset(0, 64 * (1 - t)),
                     child: Transform.scale(
                       scale: 1 + 0.25 * t,
                       child: SizedBox.square(
@@ -118,9 +122,9 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                       '컬렉팅바이닐',
                       style: TextStyle(
                         color: SplashScreen.cream,
-                        fontSize: 32,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.5,
+                        fontFamily: SplashScreen.retroFont,
+                        fontSize: 36,
+                        letterSpacing: 2,
                       ),
                     ),
                   ),
@@ -131,9 +135,9 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                       'COLLECTING VINYL',
                       style: TextStyle(
                         color: SplashScreen.amber,
+                        fontFamily: SplashScreen.retroFont,
                         fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 4,
+                        letterSpacing: 5,
                       ),
                     ),
                   ),
