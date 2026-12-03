@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config.dart';
-import 'screens/search_screen.dart';
+import 'screens/splash_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -44,14 +44,14 @@ class VinylPriceApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'LP 시세',
+      title: '컬렉팅바이닐',
       theme: ThemeData(colorSchemeSeed: const Color(0xFF3E2723), useMaterial3: true),
       darkTheme: ThemeData(
         colorSchemeSeed: const Color(0xFF3E2723),
         brightness: Brightness.dark,
         useMaterial3: true,
       ),
-      home: const SearchScreen(),
+      home: const SplashScreen(),
     );
   }
 }

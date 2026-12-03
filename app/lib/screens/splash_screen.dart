@@ -1,0 +1,149 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'search_screen.dart';
+
+/// 앱을 켜면 처음 보이는 화면.
+/// LP가 33⅓ 회전 속도로 돌면서 앱 이름이 떠오르고, 잠시 뒤 검색 화면으로 넘어갑니다.
+/// 화면을 누르면 바로 넘어갑니다.
+class SplashScreen extends StatefulWidget {
+  const SplashScreen({super.key});
+
+  /// 안드로이드 기본 시작 화면(flutter_native_splash)과 같은 배경색.
+  /// 바꿀 때는 pubspec.yaml 의 flutter_native_splash 색도 같이 바꿔 주세요.
+  static const background = Color(0xFF2A1D19);
+  static const cream = Color(0xFFF4EBDD);
+  static const amber = Color(0xFFE89634);
+
+  /// 안드로이드 기본 시작 화면의 LP 크기(dp)와 맞춘 값. 그래야 넘어갈 때 튀지 않습니다.
+  static const discSize = 146.0;
+
+  @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMixin {
+  // 33⅓ rpm = 한 바퀴에 1.8초
+  late final AnimationController _spin =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 1800))..repeat();
+  late final AnimationController _intro =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
+
+  bool _left = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _intro.forward().whenComplete(_goNext);
+  }
+
+  void _goNext() {
+    if (_left || !mounted) return;
+    _left = true;
+    Navigator.of(context).pushReplacement(
+      PageRouteBuilder(
+        transitionDuration: const Duration(milliseconds: 500),
+        pageBuilder: (context, animation, secondaryAnimation) => const SearchScreen(),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) => FadeTransition(opacity: animation, child: child),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _spin.dispose();
+    _intro.dispose();
+    super.dispose();
+  }
+
+  Animation<double> _phase(double begin, double end, [Curve curve = Curves.easeOutCubic]) =>
+      CurvedAnimation(parent: _intro, curve: Interval(begin, end, curve: curve));
+
+  @override
+  Widget build(BuildContext context) {
+    // 0~0.35: LP가 살짝 커졌다가 위로 올라감 / 0.25~0.55: 앱 이름 / 0.4~0.7: 부제
+    final lift = _phase(0.0, 0.35);
+    final title = _phase(0.25, 0.55);
+    final subtitle = _phase(0.4, 0.7);
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _goNext,
+      child: Scaffold(
+        backgroundColor: SplashScreen.background,
+        body: Center(
+          child: AnimatedBuilder(
+            animation: _intro,
+            builder: (context, _) {
+              final t = lift.value;
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // 기본 시작 화면과 같은 자리에서 시작해서 위로 올라가도록, 아래 글자 높이만큼 비워 둡니다.
+                  Transform.translate(
+                    offset: Offset(0, 60 * (1 - t)),
+                    child: Transform.scale(
+                      scale: 1 + 0.25 * t,
+                      child: SizedBox.square(
+                        dimension: SplashScreen.discSize,
+                        child: reduceMotion
+                            ? Image.asset('assets/branding/vinyl.png')
+                            : RotationTransition(
+                                turns: _spin,
+                                child: Image.asset('assets/branding/vinyl.png'),
+                              ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 48),
+                  _FadeUp(
+                    animation: title,
+                    child: const Text(
+                      '컬렉팅바이닐',
+                      style: TextStyle(
+                        color: SplashScreen.cream,
+                        fontSize: 32,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.5,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  _FadeUp(
+                    animation: subtitle,
+                    child: const Text(
+                      'COLLECTING VINYL',
+                      style: TextStyle(
+                        color: SplashScreen.amber,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 4,
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 아래에서 살짝 올라오며 나타나는 글자
+class _FadeUp extends StatelessWidget {
+  const _FadeUp({required this.animation, required this.child});
+
+  final Animation<double> animation;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final v = animation.value;
+    return Opacity(
+      opacity: v,
+      child: Transform.translate(offset: Offset(0, 16 * (1 - v)), child: child),
+    );
+  }
+}
