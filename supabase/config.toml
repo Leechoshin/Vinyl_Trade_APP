@@ -5,3 +5,7 @@ project_id = "vinyl_trade_app"
 # (새 Publishable 키는 JWT 가 아니라서, 켜 두면 앱 요청이 401 로 막힙니다.)
 [functions.discogs]
 verify_jwt = false
+
+# 중고 매물 확인도 로그인 없이 쓰므로 JWT 검사를 끕니다.
+[functions.used-market]
+verify_jwt = false

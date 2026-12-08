@@ -9,6 +9,7 @@
 - **해외 시세**: Discogs 현재 최저가, 판매 개수, 등급별 제안가 → 원화로 환산
 - **국내 거래가**: 사용자가 남긴 최근 90일 거래가의 등급별 중간값 (3건 이상일 때, 이상치 제외)
 - **지금 파는 곳**: Discogs, eBay, 번개장터, 당근, 중고나라, 네이버쇼핑의 검색 결과로 바로가기 (크롤링 없음)
+- **중고나라 카페 매물**: 네이버 공식 검색 API로 중고나라 카페에 이 음반 판매글이 있는지 확인하고, 글을 누르면 카페로 이동 (네이버 API 키를 넣었을 때만 보임)
 - **최근 본 음반**: 폰에만 저장
 
 등급은 판 기준 8단계: **M / NM / EX+ / EX / VG+ / VG / G / P**.
@@ -19,6 +20,7 @@
 | --- | --- |
 | `supabase/migrations/` | DB: 판매처 목록, 거래가와 신고, 시세 요약 함수, Discogs 캐시, 환율, 권한(RLS) |
 | `supabase/functions/discogs/` | Discogs 프록시: 검색·발매반·시세, 캐시, 원화 환산. Discogs 토큰은 여기에만 있음 |
+| `supabase/functions/used-market/` | 중고나라 카페 판매글 확인 (네이버 검색 API 카페글). 결과는 저장하지 않음 |
 | `supabase/functions/update-fx/` | 하루 한 번 환율 저장 (한국수출입은행 API) |
 | `supabase/tests/` | DB 테스트 19개 |
 | `supabase/functions/_shared/pricing.test.ts` | 등급 대응·원화 환산 테스트 5개 |
@@ -31,6 +33,17 @@
 - **비상업적으로만** 쓸 수 있습니다. 광고나 유료 기능을 붙이기 전에 Discogs에 서면 허락을 받으세요.
 - 6시간보다 오래된 데이터는 보여 주면 안 됩니다. 캐시는 DB 제약으로 6시간을 넘을 수 없게 막아 두었습니다.
 - 앱의 Discogs 데이터 옆에는 "Data provided by Discogs." 링크를, 화면 아래에는 제휴 아님 문구를 넣어 두었습니다. 지우지 마세요.
+
+## 당근·번개장터·중고나라 (왜 일부만 매물 확인이 되나요?)
+
+| 사이트 | 앱에서 하는 일 | 이유 |
+| --- | --- | --- |
+| 중고나라 카페 (네이버 카페) | 판매글 개수와 제목을 보여 주고, 누르면 카페 글로 이동 | 네이버가 공식 검색 API(카페글)를 제공함 |
+| 중고나라 앱/웹 (web.joongna.com) | 검색 결과 화면으로 바로가기 | 공개 검색 API 없음 |
+| 당근 | 검색 결과 화면으로 바로가기 | 공개 검색 API 없음. 자동 수집(크롤링)은 약관 위반·법적 위험 |
+| 번개장터 | 검색 결과 화면으로 바로가기 | 판매자용 API만 있고 검색 API는 공개되지 않음. 크롤링은 위와 같은 위험 |
+
+네이버 검색 API 약관상 결과를 **저장하거나 AI에 쓰거나 남에게 넘기면 안 됩니다**. `used-market` 함수는 요청할 때마다 받아서 그대로 전달만 합니다. 하루 25,000회까지 부를 수 있습니다.
 
 ## 처음 실행하기
 
@@ -48,11 +61,23 @@
    - 비밀 값은 대시보드의 **Edge Functions → Secrets**에서 넣어도 됩니다.
    - Discogs 토큰: Discogs 계정 → Settings → Developers → Generate token
    - 환율 API 키: 한국수출입은행 오픈 API에서 신청
-4. **Integrations → Cron**에서 평일 11:30(한국 시간)에 `update-fx` 함수를 부르도록 예약합니다. 키가 없으면 SQL Editor에서 직접 넣어도 됩니다:
+4. (선택) 중고나라 카페 매물 확인 켜기. 안 하면 앱에서 이 칸만 안 보입니다.
+   1. [네이버 클라우드 플랫폼](https://www.ncloud.com)에 가입합니다. 무료로 쓰더라도 결제 카드 등록이 필요합니다.
+   2. 콘솔 → 메뉴 → All Services → Application Services → **NAVER API HUB** → Subscription에서 이용 신청·약관 동의.
+   3. **Application** → 앱 등록 → API에서 **검색**을 고릅니다.
+   4. 앱의 **인증 정보** 버튼에서 Client ID와 Client Secret을 복사합니다.
+   5. 함수를 올리고 비밀 값을 넣습니다:
+      ```
+      supabase functions deploy used-market --no-verify-jwt
+      supabase secrets set NAVER_API_CLIENT_ID=<Client ID> NAVER_API_CLIENT_SECRET=<Client Secret>
+      ```
+   - 예전 developers.naver.com 키는 여기에 쓸 수 없습니다 (NAVER API HUB 키가 따로 있음).
+   - 2026년 12월 기준 한시적 무료이며, 유료로 바뀌면 미리 공지된다고 합니다.
+5. **Integrations → Cron**에서 평일 11:30(한국 시간)에 `update-fx` 함수를 부르도록 예약합니다. 키가 없으면 SQL Editor에서 직접 넣어도 됩니다:
    ```sql
    insert into fx_rates values ('USD', current_date, 1390, 'manual');
    ```
-5. **Authentication → Providers → Email**: 테스트 중에는 "Confirm email"을 꺼 두면 편합니다.
+6. **Authentication → Providers → Email**: 테스트 중에는 "Confirm email"을 꺼 두면 편합니다.
 
 ### 2. 앱 (Flutter)
 Flutter 3.47 이상이 필요합니다 (`material_ui` 패키지 사용).
@@ -85,6 +110,7 @@ URL과 키는 Supabase 대시보드의 **Project Settings → API Keys**(Publish
 ```
 PGHOST=localhost PGUSER=postgres ./supabase/tests/run_tests.sh          # DB (PostgreSQL 16)
 node --experimental-strip-types --test supabase/functions/_shared/pricing.test.ts   # 가격 계산 (Node 22)
+node --experimental-strip-types --test supabase/functions/_shared/naver_cafe.test.ts  # 중고나라 글 고르기
 cd app && flutter test                                                  # 앱
 ```
 
