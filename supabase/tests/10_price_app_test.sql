@@ -49,7 +49,7 @@ select t.ok((select median_krw is null and report_count = 2 from public.price_su
             '3건 미만이면 중간값을 숨김');
 select t.ok((select count(*) = 0 from public.price_summary(9999)), '기록 없는 음반은 빈 결과');
 select t.ok((select count(*) = 8 from public.recent_reports(1000)), '최근 거래가 목록은 로그인 없이 볼 수 있음');
-select t.ok((select count(*) = 5 from public.link_sites), '판매처 5곳 공개 (중고나라는 숨김)');
+select t.ok((select count(*) = 5 from public.link_sites), '판매처 5곳 공개 (네이버쇼핑은 숨김)');
 select t.fails($$select * from public.price_reports$$, 'permission denied', '로그인 안 하면 거래가 원본 조회 불가');
 select t.fails($$select * from public.discogs_cache$$, 'permission denied', 'Discogs 캐시는 앱에서 접근 불가');
 reset role;
