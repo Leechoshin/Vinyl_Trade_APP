@@ -8,7 +8,7 @@
 - **검색**: Discogs 데이터베이스에서 LP 발매반만 검색 (같은 앨범도 국가·연도·레이블별로)
 - **해외 시세**: Discogs 현재 최저가, 판매 개수, 등급별 제안가 → 원화로 환산
 - **국내 거래가**: 사용자가 남긴 최근 90일 거래가의 등급별 중간값 (3건 이상일 때, 이상치 제외)
-- **지금 파는 곳**: Discogs, eBay, 번개장터, 당근, 네이버쇼핑의 검색 결과로 바로가기 (크롤링 없음). 당근·번개장터는 매물 검색용 공개 API가 없어 바로가기만 둡니다.
+- **지금 파는 곳**: Discogs, eBay, 번개장터, 당근, 중고나라, 네이버쇼핑의 검색 결과로 바로가기 (크롤링 없음)
 - **최근 본 음반**: 폰에만 저장
 
 등급은 판 기준 8단계: **M / NM / EX+ / EX / VG+ / VG / G / P**.
@@ -36,7 +36,7 @@
 
 ### 1. 서버 (Supabase)
 1. [supabase.com](https://supabase.com)에서 프로젝트를 만듭니다 (리전: Seoul).
-2. **SQL Editor**에 `supabase/migrations/` 안의 파일을 이름 순서대로 하나씩 붙여 넣고 Run.
+2. **SQL Editor**에 `supabase/migrations/20261201100001_price_app.sql`을 붙여 넣고 Run.
 3. 서버 함수 올리기 ([Supabase CLI](https://supabase.com/docs/guides/cli) 필요):
    ```
    supabase link --project-ref <프로젝트 ID>
