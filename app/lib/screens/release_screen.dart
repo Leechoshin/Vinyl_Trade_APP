@@ -6,6 +6,7 @@ import '../models/release.dart';
 import '../services/api.dart';
 import '../util/format.dart';
 import '../widgets/discogs_attribution.dart';
+import '../widgets/watchlist_widgets.dart';
 import 'report_price_sheet.dart';
 
 /// 음반 상세: 정보, Discogs 시세, 국내 거래가, 판매처 바로가기, 최근 거래가, 트랙
@@ -130,7 +131,10 @@ class _ReleaseScreenState extends State<ReleaseScreen> {
     final item = widget.item;
 
     return Scaffold(
-      appBar: AppBar(title: Text(item.title, overflow: TextOverflow.ellipsis)),
+      appBar: AppBar(
+        title: Text(item.title, overflow: TextOverflow.ellipsis),
+        actions: [StarButton(item: item, size: 28), const SizedBox(width: 8)],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openReport,
         icon: const Icon(Icons.edit_note),
