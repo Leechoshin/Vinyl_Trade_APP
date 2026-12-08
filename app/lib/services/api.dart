@@ -72,12 +72,6 @@ class Api {
     await _db.from('price_report_flags').insert({'report_id': reportId, 'reason': reason});
   }
 
-  // ---------------- 중고나라 카페 판매글 (네이버 검색 API, 서버 함수 경유) ----------------
-  static Future<UsedMarketResult> usedMarket(String query) async {
-    final res = await _db.functions.invoke('used-market', body: {'q': query});
-    return UsedMarketResult.fromJson(Map<String, dynamic>.from(res.data as Map));
-  }
-
   // ---------------- 판매처 ----------------
   static Future<List<LinkSite>> linkSites() async {
     final rows = await _db.from('link_sites').select().order('sort_order');

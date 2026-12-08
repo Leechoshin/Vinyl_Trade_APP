@@ -26,9 +26,6 @@ class _ReleaseScreenState extends State<ReleaseScreen> {
   List<CommunityPrice> _community = [];
   List<RecentReport> _recent = [];
   List<LinkSite> _sites = [];
-  UsedMarketResult? _used;
-  String? _usedError;
-  bool _usedLoading = false;
   String? _error;
 
   int get _id => widget.item.id;
@@ -56,7 +53,6 @@ class _ReleaseScreenState extends State<ReleaseScreen> {
         _community = r[2] as List<CommunityPrice>;
         _recent = r[3] as List<RecentReport>;
       });
-      _loadUsedMarket();
     } catch (e) {
       if (mounted) setState(() => _error = errorText(e));
     }
@@ -68,24 +64,6 @@ class _ReleaseScreenState extends State<ReleaseScreen> {
       if (mounted) setState(() => _prices = p);
     } catch (e) {
       if (mounted) setState(() => _pricesError = errorText(e));
-    }
-  }
-
-  /// 중고나라 카페에 이 음반 판매글이 있는지 (네이버 공식 검색 API)
-  Future<void> _loadUsedMarket() async {
-    final r = _release;
-    if (r == null) return;
-    setState(() {
-      _usedLoading = true;
-      _usedError = null;
-    });
-    try {
-      final u = await Api.usedMarket(r.searchQuery);
-      if (mounted) setState(() => _used = u);
-    } catch (e) {
-      if (mounted) setState(() => _usedError = errorText(e));
-    } finally {
-      if (mounted) setState(() => _usedLoading = false);
     }
   }
 
@@ -233,7 +211,6 @@ class _ReleaseScreenState extends State<ReleaseScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                   child: Text('검색어: ${r?.searchQuery ?? ''}', style: text.bodySmall),
                 ),
-                if (r != null) _usedMarketCard(text),
                 const Divider(height: 32),
 
                 // ---------------- 최근 거래가 ----------------
@@ -343,64 +320,6 @@ class _ReleaseScreenState extends State<ReleaseScreen> {
           ),
         Text('3건 이상일 때 중간값을 보여 줘요. 너무 동떨어진 가격은 빼고 계산해요.', style: text.bodySmall),
       ]),
-    );
-  }
-
-  /// 중고나라 카페 판매글. 운영자가 네이버 API 키를 안 넣었으면 숨김
-  Widget _usedMarketCard(TextTheme text) {
-    final u = _used;
-    if (!_usedLoading && _usedError == null && (u == null || !u.configured)) return const SizedBox.shrink();
-
-    Widget body;
-    if (_usedLoading) {
-      body = const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: LinearProgressIndicator());
-    } else if (_usedError != null) {
-      body = Row(children: [
-        Expanded(child: Text(_usedError!, style: text.bodySmall)),
-        TextButton(onPressed: _loadUsedMarket, child: const Text('다시 확인')),
-      ]);
-    } else if (u!.count == 0) {
-      body = const Padding(
-        padding: EdgeInsets.symmetric(vertical: 8),
-        child: Text('지금은 중고나라 카페에서 판매글을 찾지 못했어요.'),
-      );
-    } else {
-      body = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(
-          u.onSale > 0 ? '판매글 ${u.onSale}개를 찾았어요' : '판매완료 글만 ${u.count}개 있어요',
-          style: text.titleSmall,
-        ),
-        for (final p in u.posts.take(5))
-          ListTile(
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(p.done ? Icons.check_circle_outline : Icons.sell_outlined, size: 20),
-            title: Text(p.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-            subtitle: p.done ? const Text('판매완료') : null,
-            trailing: const Icon(Icons.open_in_new, size: 16),
-            onTap: () => launchUrl(Uri.parse(p.link), mode: LaunchMode.externalApplication),
-          ),
-      ]);
-    }
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      child: Card(
-        margin: EdgeInsets.zero,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('중고나라 카페 매물', style: text.titleMedium),
-            body,
-            const SizedBox(height: 4),
-            Text(
-              '네이버 검색 결과예요. 글을 누르면 중고나라 카페로 이동해요. '
-              '당근·번개장터는 매물 확인 기능을 공식으로 열어 두지 않아 위 버튼으로 바로 이동해요.',
-              style: text.bodySmall,
-            ),
-          ]),
-        ),
-      ),
     );
   }
 

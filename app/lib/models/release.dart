@@ -176,35 +176,3 @@ class LinkSite {
   final String name;
   final String urlTemplate;
 }
-
-/// 중고나라 카페 판매글 확인 결과 (서버 함수 used-market)
-class UsedMarketResult {
-  UsedMarketResult.fromJson(Map<String, dynamic> j)
-      : configured = j['configured'] as bool? ?? false,
-        count = j['count'] as int? ?? 0,
-        onSale = j['onSale'] as int? ?? 0,
-        posts = ((j['posts'] as List?) ?? [])
-            .map((p) => CafePost.fromJson(Map<String, dynamic>.from(p as Map)))
-            .toList();
-
-  /// 운영자가 네이버 API 키를 넣었는지. false 면 앱에서 이 칸을 숨김
-  final bool configured;
-  final int count;
-  final int onSale;
-  final List<CafePost> posts;
-}
-
-class CafePost {
-  CafePost.fromJson(Map<String, dynamic> j)
-      : title = j['title'] as String,
-        link = j['link'] as String,
-        snippet = j['snippet'] as String? ?? '',
-        done = j['done'] as bool? ?? false;
-
-  final String title;
-  final String link;
-  final String snippet;
-
-  /// 제목에 판매완료·거래완료가 있음
-  final bool done;
-}
