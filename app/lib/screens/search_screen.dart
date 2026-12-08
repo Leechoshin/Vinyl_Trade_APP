@@ -180,7 +180,7 @@ class _SearchScreenState extends State<SearchScreen> {
       onSubmitted: (_) => _search(),
       onChanged: (_) => setState(() {}),
       decoration: InputDecoration(
-        hintText: '찾고 싶은 바이닐 (아티스트, 앨범명)',
+        hintText: '아티스트·앨범명 (한글, 영어)',
         prefixIcon: const Icon(Icons.search),
         suffixIcon: _query.text.isEmpty && !_searched
             ? null
@@ -243,7 +243,22 @@ class _SearchScreenState extends State<SearchScreen> {
       return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!, textAlign: TextAlign.center)));
     }
     if (_loading && _items.isEmpty) return const Center(child: CircularProgressIndicator());
-    if (_items.isEmpty) return const Center(child: Text('검색 결과가 없어요'));
+    if (_items.isEmpty) {
+      // Discogs는 해외 사이트라 한국 음반도 영어 이름으로만 올라간 경우가 많아요
+      final korean = RegExp(r'[ㄱ-ㅎㅏ-ㅣ가-힣]').hasMatch(_lastQuery);
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Text(
+            korean
+                ? '검색 결과가 없어요.\n\nDiscogs(해외 음반 정보 사이트)에는 한국 음반도 영어로만 올라간 경우가 많아요.\n'
+                    '영어 이름으로도 찾아보세요. (예: 아이유 → IU, 김광석 → Kim Kwang Seok)'
+                : '검색 결과가 없어요',
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
     return ListView.builder(
       controller: _scroll,
       padding: const EdgeInsets.only(top: 8),
