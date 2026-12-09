@@ -12,7 +12,7 @@ import 'watchlist_screen.dart';
 /// 시작 화면 다음에 뜨는 홈 화면.
 /// - 가운데 검색창. 검색하면 검색창이 위로 올라가고 결과가 아래에 나옴
 /// - 검색창 밑: 최근 검색한 바이닐 6개 (누르면 바로 상세 화면)
-/// - 왼쪽 위 + : 나의 음반 기록부, 관심 목록과 폴더 만들기·지우기
+/// - 왼쪽 위 + : 관심 목록(안에서 폴더 만들기·지우기), 나의 음반 기록부
 /// - 검색 결과마다 앨범 사진 왼쪽 위에 ☆ (누르면 관심 목록에 담김)
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -137,7 +137,7 @@ class _SearchScreenState extends State<SearchScreen> {
       child: Scaffold(
         appBar: AppBar(
           leading: IconButton(
-            tooltip: '기록부 · 관심 목록 · 폴더',
+            tooltip: '관심 목록 · 기록부',
             icon: const Icon(Icons.add),
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WatchlistScreen())),
           ),
