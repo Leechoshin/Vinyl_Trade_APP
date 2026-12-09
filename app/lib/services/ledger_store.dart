@@ -117,6 +117,16 @@ class LedgerStore extends ChangeNotifier {
     return months.values.where((m) => m.days.isNotEmpty).toList()..sort((a, b) => b.month.compareTo(a.month));
   }
 
+  /// 기록부 안에서 찾기: 아티스트·앨범명·메모에 [query]가 들어 있는 기록 (모든 연도, 최근 것이 앞).
+  /// 대소문자와 띄어쓰기는 무시합니다. ("다시부르기"로 "다시 부르기"도 찾음)
+  List<LedgerEntry> search(String query) {
+    final q = _norm(query);
+    if (q.isEmpty) return const [];
+    return _sorted(_entries.where((e) => _norm('${e.artist}\n${e.title}\n${e.memo ?? ''}').contains(q)));
+  }
+
+  static String _norm(String s) => s.toLowerCase().replaceAll(RegExp(r'\s+'), '');
+
   /// 새 기록 저장 또는 고치기 (같은 id가 있으면 바꿈)
   Future<void> save(LedgerEntry entry) async {
     await ensureLoaded();

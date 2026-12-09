@@ -194,4 +194,57 @@ void main() {
     expect(sale.title, 'Kind of Blue');
     expect(store.totalsFor(sale.date.year).profit, 12000);
   });
+
+  test('기록부 검색: 모든 연도에서, 대소문자·띄어쓰기 무시', () async {
+    await store.ensureLoaded();
+    await store.save(LedgerEntry(
+      id: 'k1',
+      kind: LedgerKind.buy,
+      date: DateTime(2024, 4, 1),
+      artist: '김광석',
+      title: '다시 부르기',
+      price: 35000,
+      createdAt: DateTime.now(),
+    ));
+    await store.save(_e(LedgerKind.buy, DateTime(2026, 1, 2), 30000, title: 'Kind of Blue', id: 'kb'));
+    await store.save(_e(LedgerKind.sell, DateTime(2026, 6, 2), 42000, title: 'Kind of Blue', boughtId: 'kb'));
+
+    expect(store.search('다시부르기').single.id, 'k1');
+    expect(store.search('kind OF blue').map((e) => e.kind), [LedgerKind.sell, LedgerKind.buy]);
+    expect(store.search('광석').single.price, 35000);
+    expect(store.search('없는음반'), isEmpty);
+    expect(store.search('  '), isEmpty);
+  });
+
+  testWidgets('기록부 화면의 돋보기로 찾으면 날짜와 가격이 바로 보인다', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(420, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await store.ensureLoaded();
+    await store.save(LedgerEntry(
+      id: 'k1',
+      kind: LedgerKind.buy,
+      date: DateTime(2024, 4, 1),
+      artist: '김광석',
+      title: '다시 부르기',
+      price: 35000,
+      createdAt: DateTime.now(),
+    ));
+    await tester.pumpWidget(const MaterialApp(home: LedgerScreen()));
+    await tester.pumpAndSettle();
+    expect(find.text('김광석 - 다시 부르기'), findsNothing); // 올해 목록에는 없음 (2024년 기록)
+
+    await tester.tap(find.byTooltip('기록부에서 찾기'));
+    await tester.pumpAndSettle();
+    expect(find.text('기록하기'), findsNothing);
+    await tester.enterText(find.byType(TextField), '다시');
+    await tester.pumpAndSettle();
+    expect(find.text('김광석 - 다시 부르기'), findsOneWidget);
+    expect(find.textContaining('2024년 4월 1일'), findsOneWidget);
+    expect(find.text('35,000원'), findsOneWidget);
+    expect(find.text('1건 · 구매 1건 35,000원'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('검색 닫기'));
+    await tester.pumpAndSettle();
+    expect(find.text('기록하기'), findsOneWidget);
+  });
 }
