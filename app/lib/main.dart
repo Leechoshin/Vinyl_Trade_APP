@@ -48,6 +48,10 @@ class VinylPriceApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: '컬렉팅바이닐',
+      // 날짜 고르기 창 등을 한국어로
+      locale: const Locale('ko', 'KR'),
+      supportedLocales: const [Locale('ko', 'KR'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: ThemeData(colorSchemeSeed: const Color(0xFF3E2723), useMaterial3: true),
       darkTheme: ThemeData(
         colorSchemeSeed: const Color(0xFF3E2723),

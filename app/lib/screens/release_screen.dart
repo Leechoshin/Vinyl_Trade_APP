@@ -7,6 +7,7 @@ import '../services/api.dart';
 import '../util/format.dart';
 import '../widgets/discogs_attribution.dart';
 import '../widgets/watchlist_widgets.dart';
+import 'ledger_entry_screen.dart';
 import 'report_price_sheet.dart';
 
 /// 음반 상세: 정보, Discogs 시세, 국내 거래가, 판매처 바로가기, 최근 거래가, 트랙
@@ -90,6 +91,16 @@ class _ReleaseScreenState extends State<ReleaseScreen> {
     }
   }
 
+  Future<void> _addToLedger() async {
+    final saved = await Navigator.push(
+      context,
+      MaterialPageRoute(fullscreenDialog: true, builder: (_) => LedgerEntryScreen(item: widget.item)),
+    );
+    if (saved != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('나의 음반 기록부에 적었어요')));
+    }
+  }
+
   Future<void> _flag(RecentReport r) async {
     if (!isLoggedIn) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('신고하려면 로그인이 필요해요')));
@@ -133,7 +144,15 @@ class _ReleaseScreenState extends State<ReleaseScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(item.title, overflow: TextOverflow.ellipsis),
-        actions: [StarButton(item: item, size: 28), const SizedBox(width: 8)],
+        actions: [
+          IconButton(
+            tooltip: '나의 음반 기록부에 적기',
+            icon: const Icon(Icons.menu_book_outlined),
+            onPressed: _addToLedger,
+          ),
+          StarButton(item: item, size: 28),
+          const SizedBox(width: 8),
+        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openReport,

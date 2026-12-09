@@ -1,12 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/release.dart';
+import '../services/ledger_store.dart';
 import '../services/recent_store.dart';
 import '../services/watchlist_store.dart';
+import '../util/format.dart';
 import '../widgets/watchlist_widgets.dart';
+import 'ledger_screen.dart';
 import 'release_screen.dart';
 
-/// 홈 화면 왼쪽 위 + 버튼으로 들어오는 화면: 관심 목록과 내가 만든 폴더들
+/// 홈 화면 왼쪽 위 + 버튼으로 들어오는 화면: 나의 음반 기록부, 관심 목록과 내가 만든 폴더들
 class WatchlistScreen extends StatelessWidget {
   const WatchlistScreen({super.key, this.startWithNewFolder = false});
 
@@ -34,6 +37,8 @@ class WatchlistScreen extends StatelessWidget {
               return ListView(
                 padding: const EdgeInsets.only(bottom: 96),
                 children: [
+                  const _LedgerTile(),
+                  const Divider(height: 1),
                   for (final f in folders)
                     ListTile(
                       leading: CircleAvatar(
@@ -80,6 +85,39 @@ class WatchlistScreen extends StatelessWidget {
     if (f != null && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('"${f.name}" 폴더를 만들었어요')));
     }
+  }
+}
+
+/// 맨 위 "나의 음반 기록부" 칸 (올해 구매 합계를 미리 보여 줌)
+class _LedgerTile extends StatelessWidget {
+  const _LedgerTile();
+
+  @override
+  Widget build(BuildContext context) {
+    final store = LedgerStore.instance;
+    store.ensureLoaded();
+    final scheme = Theme.of(context).colorScheme;
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, _) {
+        final year = DateTime.now().year;
+        final t = store.totalsFor(year);
+        return ListTile(
+          contentPadding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          leading: CircleAvatar(
+            backgroundColor: scheme.primaryContainer,
+            child: Icon(Icons.menu_book_outlined, color: scheme.onPrimaryContainer),
+          ),
+          title: const Text('나의 음반 기록부'),
+          subtitle: Text(!store.isLoaded || t.isEmpty
+              ? '산 음반·판 음반과 가격을 가계부처럼 적어요'
+              : '$year년 구매 ${t.buyCount}장 ${won(t.buyTotal)}'
+                  '${t.sellCount > 0 ? ' · 판매 ${t.sellCount}장' : ''}'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LedgerScreen())),
+        );
+      },
+    );
   }
 }
 
