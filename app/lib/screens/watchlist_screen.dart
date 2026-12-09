@@ -8,6 +8,7 @@ import '../util/format.dart';
 import '../widgets/watchlist_widgets.dart';
 import 'ledger_screen.dart';
 import 'release_screen.dart';
+import '../util/notice.dart';
 
 /// 홈 화면 왼쪽 위 + 버튼으로 들어오는 화면: 관심 목록, 나의 음반 기록부
 /// (폴더는 관심 목록 안에서 만들고 지움)
@@ -204,7 +205,7 @@ class FolderScreen extends StatelessWidget {
   Future<void> _createFolder(BuildContext context) async {
     final f = await showCreateFolderDialog(context);
     if (f != null && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('"${f.name}" 폴더를 만들었어요')));
+      ScaffoldMessenger.of(context).showSnackBar(notice('"${f.name}" 폴더를 만들었어요'));
     }
   }
 
@@ -213,8 +214,8 @@ class FolderScreen extends StatelessWidget {
     store.remove(folder.id, item.id);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text('"${folder.name}"에서 뺐어요'),
+      ..showSnackBar(notice(
+        '"${folder.name}"에서 뺐어요',
         action: SnackBarAction(label: '되돌리기', onPressed: () => store.add(folder.id, item)),
       ));
   }

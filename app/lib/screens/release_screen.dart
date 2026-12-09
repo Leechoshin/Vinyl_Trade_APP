@@ -9,6 +9,7 @@ import '../widgets/discogs_attribution.dart';
 import '../widgets/watchlist_widgets.dart';
 import 'ledger_entry_screen.dart';
 import 'report_price_sheet.dart';
+import '../util/notice.dart';
 
 /// 음반 상세: 정보, Discogs 시세, 국내 거래가, 판매처 바로가기, 최근 거래가, 트랙
 class ReleaseScreen extends StatefulWidget {
@@ -86,7 +87,7 @@ class _ReleaseScreenState extends State<ReleaseScreen> {
     if (saved == true) {
       await _reloadCommunity();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('거래가를 남겼어요. 고마워요!')));
+        ScaffoldMessenger.of(context).showSnackBar(notice('거래가를 남겼어요. 고마워요!'));
       }
     }
   }
@@ -97,13 +98,13 @@ class _ReleaseScreenState extends State<ReleaseScreen> {
       MaterialPageRoute(fullscreenDialog: true, builder: (_) => LedgerEntryScreen(item: widget.item)),
     );
     if (saved != null && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('나의 음반 기록부에 적었어요')));
+      ScaffoldMessenger.of(context).showSnackBar(notice('나의 음반 기록부에 적었어요'));
     }
   }
 
   Future<void> _flag(RecentReport r) async {
     if (!isLoggedIn) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('신고하려면 로그인이 필요해요')));
+      ScaffoldMessenger.of(context).showSnackBar(notice('신고하려면 로그인이 필요해요'));
       return;
     }
     final ok = await showDialog<bool>(
@@ -120,9 +121,9 @@ class _ReleaseScreenState extends State<ReleaseScreen> {
     if (ok != true) return;
     try {
       await Api.flagReport(r.id, '가격이 이상해요');
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('신고했어요')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(notice('신고했어요'));
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(notice(errorText(e)));
     }
   }
 
@@ -131,7 +132,7 @@ class _ReleaseScreenState extends State<ReleaseScreen> {
       await Api.deleteMyReport(r.id);
       await _reloadCommunity();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(notice(errorText(e)));
     }
   }
 

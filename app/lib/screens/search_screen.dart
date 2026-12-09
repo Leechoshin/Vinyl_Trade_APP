@@ -8,6 +8,7 @@ import '../widgets/discogs_attribution.dart';
 import '../widgets/watchlist_widgets.dart';
 import 'splash_screen.dart';
 import 'watchlist_screen.dart';
+import '../util/notice.dart';
 
 /// 시작 화면 다음에 뜨는 홈 화면.
 /// - 가운데 검색창. 검색하면 검색창이 위로 올라가고 결과가 아래에 나옴
@@ -66,7 +67,7 @@ class _SearchScreenState extends State<SearchScreen> {
     if (q.length < 2) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('두 글자 이상 입력해 주세요')));
+        ..showSnackBar(notice('두 글자 이상 입력해 주세요'));
       return;
     }
     _focus.unfocus();
