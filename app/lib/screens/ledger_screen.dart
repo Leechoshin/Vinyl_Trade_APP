@@ -6,6 +6,7 @@ import '../models/ledger.dart';
 import '../services/ledger_store.dart';
 import '../util/format.dart';
 import 'ledger_entry_screen.dart';
+import '../util/notice.dart';
 
 /// 판매 금액에 쓰는 초록색
 const sellColor = Color(0xFF2E7D32);
@@ -59,7 +60,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
     setState(() => _year = saved.date.year); // 적은 해로 이동
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('${saved.kind.label} 기록을 저장했어요')));
+      ..showSnackBar(notice('${saved.kind.label} 기록을 저장했어요'));
   }
 
   Future<void> _edit(LedgerEntry e) async {
@@ -70,8 +71,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
     _store.delete(e.id);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text('"${e.title}" 기록을 지웠어요'),
+      ..showSnackBar(notice(
+        '"${e.title}" 기록을 지웠어요',
         action: SnackBarAction(label: '되돌리기', onPressed: () => _store.save(e)),
       ));
   }

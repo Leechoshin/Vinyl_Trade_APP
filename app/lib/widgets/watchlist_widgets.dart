@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/release.dart';
 import '../services/watchlist_store.dart';
+import '../util/notice.dart';
 
 /// 별 색 (LP 라벨 느낌의 호박색)
 const starColor = Color(0xFFE89634);
@@ -69,9 +70,8 @@ Future<void> onStarPressed(BuildContext context, SearchItem item) async {
     }
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(had ? '관심 목록에서 뺐어요' : '관심 목록에 넣었어요'),
-        duration: const Duration(seconds: 2),
+      ..showSnackBar(notice(
+        had ? '관심 목록에서 뺐어요' : '관심 목록에 넣었어요',
         action: SnackBarAction(
           label: '되돌리기',
           onPressed: () => had ? store.add(d.id, item) : store.remove(d.id, item.id),
@@ -156,10 +156,7 @@ Future<void> showFolderPicker(BuildContext context, SearchItem item) async {
   if (!context.mounted) return;
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(
-      content: Text(result.isEmpty ? '관심 목록에서 뺐어요' : '${result.length}개 폴더에 담았어요'),
-      duration: const Duration(seconds: 2),
-    ));
+    ..showSnackBar(notice(result.isEmpty ? '관심 목록에서 뺐어요' : '${result.length}개 폴더에 담았어요'));
 }
 
 /// 새 폴더 이름을 묻는 창. 만들면 그 폴더를, 취소하면 null.
