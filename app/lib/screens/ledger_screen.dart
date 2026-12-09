@@ -23,7 +23,22 @@ class _LedgerScreenState extends State<LedgerScreen> {
   /// null = 전체
   LedgerKind? _filter;
 
+  /// 검색 중이면 검색어 입력칸이 앱 바에 뜸
+  bool _searching = false;
+  final _query = TextEditingController();
+
   LedgerStore get _store => LedgerStore.instance;
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  void _closeSearch() => setState(() {
+        _searching = false;
+        _query.clear();
+      });
 
   Future<void> _add() async {
     final saved = await Navigator.push<LedgerEntry>(
@@ -103,58 +118,142 @@ class _LedgerScreenState extends State<LedgerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('나의 음반 기록부')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _add,
-        icon: const Icon(Icons.edit_outlined),
-        label: const Text('기록하기'),
-      ),
-      body: FutureBuilder(
-        future: _store.ensureLoaded(),
-        builder: (context, _) {
-          if (!_store.isLoaded) return const Center(child: CircularProgressIndicator());
-          return ListenableBuilder(
-            listenable: _store,
-            builder: (context, _) {
-              final totals = _store.totalsFor(_year);
-              final months = _store.monthsFor(_year, kind: _filter);
-              return ListView(
-                padding: const EdgeInsets.only(bottom: 96),
-                children: [
-                  _yearBar(context),
-                  _SummaryCard(year: _year, totals: totals),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                    child: SegmentedButton<LedgerKind?>(
-                      showSelectedIcon: false,
-                      segments: const [
-                        ButtonSegment(value: null, label: Text('전체')),
-                        ButtonSegment(value: LedgerKind.buy, label: Text('구매')),
-                        ButtonSegment(value: LedgerKind.sell, label: Text('판매')),
-                      ],
-                      selected: {_filter},
-                      onSelectionChanged: (s) => setState(() => _filter = s.first),
-                    ),
-                  ),
-                  if (months.isEmpty)
+    return PopScope(
+      // 검색 중에 뒤로 가기를 누르면 검색만 닫힘
+      canPop: !_searching,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _closeSearch();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: _searching
+              ? IconButton(tooltip: '검색 닫기', icon: const Icon(Icons.arrow_back), onPressed: _closeSearch)
+              : null,
+          title: _searching
+              ? TextField(
+                  controller: _query,
+                  autofocus: true,
+                  textInputAction: TextInputAction.search,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(hintText: '아티스트·앨범명으로 찾기', border: InputBorder.none),
+                )
+              : const Text('나의 음반 기록부'),
+          actions: [
+            if (!_searching)
+              IconButton(
+                tooltip: '기록부에서 찾기',
+                icon: const Icon(Icons.search),
+                onPressed: () => setState(() => _searching = true),
+              )
+            else if (_query.text.isNotEmpty)
+              IconButton(
+                tooltip: '지우기',
+                icon: const Icon(Icons.clear),
+                onPressed: () => setState(_query.clear),
+              ),
+          ],
+        ),
+        floatingActionButton: _searching
+            ? null
+            : FloatingActionButton.extended(
+                onPressed: _add,
+                icon: const Icon(Icons.edit_outlined),
+                label: const Text('기록하기'),
+              ),
+        body: FutureBuilder(
+          future: _store.ensureLoaded(),
+          builder: (context, _) {
+            if (!_store.isLoaded) return const Center(child: CircularProgressIndicator());
+            return ListenableBuilder(
+              listenable: _store,
+              builder: (context, _) {
+                if (_searching) return _searchResults(context);
+                final totals = _store.totalsFor(_year);
+                final months = _store.monthsFor(_year, kind: _filter);
+                return ListView(
+                  padding: const EdgeInsets.only(bottom: 96),
+                  children: [
+                    _yearBar(context),
+                    _SummaryCard(year: _year, totals: totals),
                     Padding(
-                      padding: const EdgeInsets.all(32),
-                      child: Text(
-                        totals.isEmpty
-                            ? '$_year년 기록이 아직 없어요.\n아래 "기록하기"를 눌러 산 음반과 가격을 적어 보세요.\n'
-                                '음반 상세 화면 위쪽의 📖 버튼으로도 적을 수 있어요.'
-                            : '이 해에는 ${_filter?.label} 기록이 없어요.',
-                        textAlign: TextAlign.center,
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                      child: SegmentedButton<LedgerKind?>(
+                        showSelectedIcon: false,
+                        segments: const [
+                          ButtonSegment(value: null, label: Text('전체')),
+                          ButtonSegment(value: LedgerKind.buy, label: Text('구매')),
+                          ButtonSegment(value: LedgerKind.sell, label: Text('판매')),
+                        ],
+                        selected: {_filter},
+                        onSelectionChanged: (s) => setState(() => _filter = s.first),
                       ),
                     ),
-                  for (final m in months) ..._month(context, m),
-                ],
-              );
-            },
-          );
-        },
+                    if (months.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(32),
+                        child: Text(
+                          totals.isEmpty
+                              ? '$_year년 기록이 아직 없어요.\n아래 "기록하기"를 눌러 산 음반과 가격을 적어 보세요.\n'
+                                  '음반 상세 화면 위쪽의 📖 버튼으로도 적을 수 있어요.'
+                              : '이 해에는 ${_filter?.label} 기록이 없어요.',
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    for (final m in months) ..._month(context, m),
+                  ],
+                );
+              },
+            );
+          },
+        ),
       ),
+    );
+  }
+
+  /// 검색 결과: 모든 연도에서 찾고, 날짜와 가격을 바로 보여 줌
+  Widget _searchResults(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final q = _query.text.trim();
+    if (q.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.all(32),
+        child: Text(
+          '찾고 싶은 음반의 아티스트나 앨범명을 적어 보세요.\n모든 연도의 기록에서 찾아 언제, 얼마에 사고팔았는지 보여 드려요.',
+          textAlign: TextAlign.center,
+          style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+        ),
+      );
+    }
+    final found = _store.search(q);
+    if (found.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.all(32),
+        child: Text('"$q"이(가) 들어간 기록이 없어요.', textAlign: TextAlign.center),
+      );
+    }
+    final t = LedgerTotals();
+    for (final e in found) {
+      t.add(e);
+    }
+    return ListView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: const EdgeInsets.only(bottom: 32),
+      children: [
+        Container(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+          color: scheme.surfaceContainerHigh,
+          child: Text(
+            [
+              '${found.length}건',
+              if (t.buyCount > 0) '구매 ${t.buyCount}건 ${won(t.buyTotal)}',
+              if (t.sellCount > 0) '판매 ${t.sellCount}건 ${won(t.sellTotal)}',
+            ].join(' · '),
+            style: text.titleSmall,
+          ),
+        ),
+        for (final e in found) _EntryTile(entry: e, onTap: () => _edit(e), showDate: true),
+      ],
     );
   }
 
@@ -312,10 +411,13 @@ class _Pill extends StatelessWidget {
 
 /// 기록 한 줄
 class _EntryTile extends StatelessWidget {
-  const _EntryTile({required this.entry, required this.onTap});
+  const _EntryTile({required this.entry, required this.onTap, this.showDate = false});
 
   final LedgerEntry entry;
   final VoidCallback onTap;
+
+  /// 검색 결과처럼 날짜별로 묶이지 않은 곳에서는 줄마다 날짜를 보여 줌
+  final bool showDate;
 
   @override
   Widget build(BuildContext context) {
@@ -325,6 +427,7 @@ class _EntryTile extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
 
     final details = <String>[
+      if (showDate) fullDateLabel(e.date),
       if (e.grade != null) e.grade!.code,
       if (e.source != null && tradeSources[e.source] != null) tradeSources[e.source]!,
       if (e.memo != null) e.memo!,
@@ -361,7 +464,8 @@ class _EntryTile extends StatelessWidget {
               if (details.isNotEmpty) Text(details.join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis),
               if (note != null) Text(note, style: text.bodySmall?.copyWith(color: scheme.tertiary)),
             ]),
-      trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
+      trailing:
+          Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
         Text(
           e.isBuy ? won(e.price) : '+${won(e.price)}',
           style: text.titleSmall?.copyWith(color: e.isBuy ? null : sellColor, fontWeight: FontWeight.w600),
