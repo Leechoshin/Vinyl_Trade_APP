@@ -28,7 +28,8 @@ void main() {
   final store = LedgerStore.instance;
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    // 사용 방법 팝업은 따로 테스트하고, 나머지 테스트에서는 안 뜨게
+    SharedPreferences.setMockInitialValues({LedgerHelpDialog.prefKey: true});
     store.resetForTest();
     WatchlistStore.instance.resetForTest();
   });
@@ -246,5 +247,44 @@ void main() {
     await tester.tap(find.byTooltip('검색 닫기'));
     await tester.pumpAndSettle();
     expect(find.text('기록하기'), findsOneWidget);
+  });
+
+  testWidgets('+ 화면 순서: 관심 목록 → 음반 기록부 → 내 폴더', (tester) async {
+    await WatchlistStore.instance.createFolder('재즈');
+    await tester.pumpWidget(const MaterialApp(home: WatchlistScreen()));
+    await tester.pumpAndSettle();
+    final y = [
+      for (final t in ['관심 목록', '나의 음반 기록부', '재즈']) tester.getTopLeft(find.text(t)).dy,
+    ];
+    expect(y[0] < y[1] && y[1] < y[2], isTrue);
+  });
+
+  testWidgets('기록부를 열면 사용 방법이 뜨고, 다시 보지 않기를 체크하면 다음부터 안 뜬다', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const MaterialApp(home: LedgerScreen()));
+    await tester.pumpAndSettle();
+    expect(find.text('나의 음반 기록부 사용 방법'), findsOneWidget);
+    await tester.tap(find.text('확인')); // 체크 안 하고 닫기
+    await tester.pumpAndSettle();
+    expect(find.text('나의 음반 기록부 사용 방법'), findsNothing);
+
+    // 다시 열면 또 뜸 → 이번엔 체크하고 닫기
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(const MaterialApp(home: LedgerScreen()));
+    await tester.pumpAndSettle();
+    expect(find.text('나의 음반 기록부 사용 방법'), findsOneWidget);
+    await tester.tap(find.text('다시 보지 않기'));
+    await tester.tap(find.text('확인'));
+    await tester.pumpAndSettle();
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(const MaterialApp(home: LedgerScreen()));
+    await tester.pumpAndSettle();
+    expect(find.text('나의 음반 기록부 사용 방법'), findsNothing);
+
+    // ? 버튼으로는 언제든 다시 볼 수 있음
+    await tester.tap(find.byTooltip('사용 방법'));
+    await tester.pumpAndSettle();
+    expect(find.text('나의 음반 기록부 사용 방법'), findsOneWidget);
   });
 }

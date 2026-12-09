@@ -34,34 +34,36 @@ class WatchlistScreen extends StatelessWidget {
             listenable: store,
             builder: (context, _) {
               final folders = store.folders;
+              Widget folderTile(WatchFolder f) => ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: f.isDefault
+                          ? starColor.withValues(alpha: 0.18)
+                          : Theme.of(context).colorScheme.secondaryContainer,
+                      child: Icon(f.isDefault ? Icons.star_rounded : Icons.folder_outlined,
+                          color: f.isDefault ? starColor : null),
+                    ),
+                    title: Text(f.name),
+                    subtitle: Text('${f.items.length}장'),
+                    trailing: f.isDefault
+                        ? null
+                        : IconButton(
+                            tooltip: '폴더 지우기',
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () => confirmDeleteFolder(context, f),
+                          ),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => FolderScreen(folderId: f.id)),
+                    ),
+                  );
               return ListView(
                 padding: const EdgeInsets.only(bottom: 96),
                 children: [
+                  // 순서: 관심 목록 → 나의 음반 기록부 → 내가 만든 폴더들
+                  for (final f in folders.where((f) => f.isDefault)) folderTile(f),
                   const _LedgerTile(),
                   const Divider(height: 1),
-                  for (final f in folders)
-                    ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor: f.isDefault
-                            ? starColor.withValues(alpha: 0.18)
-                            : Theme.of(context).colorScheme.secondaryContainer,
-                        child: Icon(f.isDefault ? Icons.star_rounded : Icons.folder_outlined,
-                            color: f.isDefault ? starColor : null),
-                      ),
-                      title: Text(f.name),
-                      subtitle: Text('${f.items.length}장'),
-                      trailing: f.isDefault
-                          ? null
-                          : IconButton(
-                              tooltip: '폴더 지우기',
-                              icon: const Icon(Icons.delete_outline),
-                              onPressed: () => confirmDeleteFolder(context, f),
-                            ),
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => FolderScreen(folderId: f.id)),
-                      ),
-                    ),
+                  for (final f in folders.where((f) => !f.isDefault)) folderTile(f),
                   if (folders.length == 1)
                     const Padding(
                       padding: EdgeInsets.all(24),
