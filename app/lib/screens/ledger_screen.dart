@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/grade.dart';
 import '../models/ledger.dart';
@@ -28,6 +29,15 @@ class _LedgerScreenState extends State<LedgerScreen> {
   final _query = TextEditingController();
 
   LedgerStore get _store => LedgerStore.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    // 기록부를 열 때마다 사용 방법을 한 번 보여 줌 ('다시 보지 않기'를 체크하면 안 뜸)
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (await LedgerHelpDialog.shouldShow() && mounted) LedgerHelpDialog.show(context);
+    });
+  }
 
   @override
   void dispose() {
@@ -141,6 +151,12 @@ class _LedgerScreenState extends State<LedgerScreen> {
           actions: [
             if (!_searching)
               IconButton(
+                tooltip: '사용 방법',
+                icon: const Icon(Icons.help_outline),
+                onPressed: () => LedgerHelpDialog.show(context),
+              ),
+            if (!_searching)
+              IconButton(
                 tooltip: '기록부에서 찾기',
                 icon: const Icon(Icons.search),
                 onPressed: () => setState(() => _searching = true),
@@ -193,8 +209,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                         padding: const EdgeInsets.all(32),
                         child: Text(
                           totals.isEmpty
-                              ? '$_year년 기록이 아직 없어요.\n아래 "기록하기"를 눌러 산 음반과 가격을 적어 보세요.\n'
-                                  '음반 상세 화면 위쪽의 📖 버튼으로도 적을 수 있어요.'
+                              ? '$_year년 기록이 아직 없어요.\n아래 "기록하기"를 눌러 적어 보세요.'
                               : '이 해에는 ${_filter?.label} 기록이 없어요.',
                           textAlign: TextAlign.center,
                         ),
@@ -323,6 +338,84 @@ class _LedgerScreenState extends State<LedgerScreen> {
           ),
       ],
     ];
+  }
+}
+
+/// 기록부 사용 방법 팝업. '다시 보지 않기'를 체크하고 닫으면 기록부를 열 때 더는 안 뜸.
+/// (오른쪽 위 ? 버튼으로는 언제든 다시 볼 수 있음)
+class LedgerHelpDialog extends StatefulWidget {
+  const LedgerHelpDialog({super.key, required this.initiallyHidden});
+
+  final bool initiallyHidden;
+
+  static const prefKey = 'ledger_help_hidden';
+
+  static Future<bool> shouldShow() async {
+    final prefs = await SharedPreferences.getInstance();
+    return !(prefs.getBool(prefKey) ?? false);
+  }
+
+  static Future<void> show(BuildContext context) async {
+    final hidden = !(await shouldShow());
+    if (!context.mounted) return;
+    final hide = await showDialog<bool>(
+      context: context,
+      builder: (_) => LedgerHelpDialog(initiallyHidden: hidden),
+    );
+    if (hide == null) return; // 바깥을 눌러 닫으면 설정은 그대로
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(prefKey, hide);
+  }
+
+  @override
+  State<LedgerHelpDialog> createState() => _LedgerHelpDialogState();
+}
+
+class _LedgerHelpDialogState extends State<LedgerHelpDialog> {
+  late bool _hide = widget.initiallyHidden;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    Widget step(IconData icon, String title, String body) => Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(icon, size: 22, color: Theme.of(context).colorScheme.primary),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: text.titleSmall),
+                Text(body, style: text.bodySmall),
+              ]),
+            ),
+          ]),
+        );
+
+    return AlertDialog(
+      title: const Text('나의 음반 기록부 사용 방법'),
+      content: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          step(Icons.edit_outlined, '기록하기', '아래 "기록하기"를 눌러 산 음반·판 음반과 날짜, 가격을 적어요.'),
+          step(Icons.menu_book_outlined, '음반 화면에서 바로 적기', '음반 상세 화면 위쪽 📖 버튼을 누르면 음반 이름이 채워진 채로 적을 수 있어요.'),
+          step(Icons.sell_outlined, '판매와 손익', '팔 때 "내 구매 기록에서 고르기"로 고르면 얼마나 남았는지(손익)를 알려 드려요.'),
+          step(Icons.calendar_month_outlined, '월별·연도별 합계', '달마다 날짜별로 정리되고, 위쪽 연도를 누르면 해마다 합계를 볼 수 있어요.'),
+          step(Icons.search, '찾기', '🔍를 누르면 모든 연도의 기록에서 음반을 찾아 산 가격을 바로 보여 드려요.'),
+          step(Icons.swipe_left_outlined, '고치기·지우기', '기록을 누르면 고치고, 왼쪽으로 밀면 지워요.'),
+          const SizedBox(height: 4),
+          CheckboxListTile(
+            value: _hide,
+            onChanged: (v) => setState(() => _hide = v ?? false),
+            title: const Text('다시 보지 않기'),
+            controlAffinity: ListTileControlAffinity.leading,
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+          ),
+        ]),
+      ),
+      actions: [
+        FilledButton(onPressed: () => Navigator.pop(context, _hide), child: const Text('확인')),
+      ],
+    );
   }
 }
 
