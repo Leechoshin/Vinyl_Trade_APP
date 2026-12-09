@@ -4,6 +4,9 @@ final _won = NumberFormat('#,###', 'ko_KR');
 
 String won(num amount) => '${_won.format(amount)}원';
 
+/// 손익 표시: "+12,000원", "-3,000원", "0원"
+String signedWon(num amount) => amount > 0 ? '+${won(amount)}' : (amount < 0 ? '-${won(-amount)}' : won(0));
+
 /// 외화 표시: USD 는 "$25.99", 나머지는 "25.99 EUR"
 String foreign(num amount, String currency) =>
     currency == 'USD' ? '\$${amount.toStringAsFixed(2)}' : '${amount.toStringAsFixed(2)} $currency';
