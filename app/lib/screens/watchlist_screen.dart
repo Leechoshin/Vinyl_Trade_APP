@@ -9,23 +9,16 @@ import '../widgets/watchlist_widgets.dart';
 import 'ledger_screen.dart';
 import 'release_screen.dart';
 
-/// 홈 화면 왼쪽 위 + 버튼으로 들어오는 화면: 나의 음반 기록부, 관심 목록과 내가 만든 폴더들
+/// 홈 화면 왼쪽 위 + 버튼으로 들어오는 화면: 관심 목록, 나의 음반 기록부
+/// (폴더는 관심 목록 안에서 만들고 지움)
 class WatchlistScreen extends StatelessWidget {
-  const WatchlistScreen({super.key, this.startWithNewFolder = false});
-
-  /// true면 화면이 열리자마자 새 폴더 이름 묻는 창을 띄움
-  final bool startWithNewFolder;
+  const WatchlistScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final store = WatchlistStore.instance;
     return Scaffold(
-      appBar: AppBar(title: const Text('관심 목록 · 폴더')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _create(context),
-        icon: const Icon(Icons.create_new_folder_outlined),
-        label: const Text('새 폴더'),
-      ),
+      appBar: AppBar(title: const Text('관심 목록 · 기록부')),
       body: FutureBuilder(
         future: store.ensureLoaded(),
         builder: (context, snap) {
@@ -33,46 +26,25 @@ class WatchlistScreen extends StatelessWidget {
           return ListenableBuilder(
             listenable: store,
             builder: (context, _) {
-              final folders = store.folders;
-              Widget folderTile(WatchFolder f) => ListTile(
+              final d = store.defaultFolder;
+              final folderCount = store.folders.length - 1;
+              return ListView(
+                children: [
+                  ListTile(
+                    contentPadding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                     leading: CircleAvatar(
-                      backgroundColor: f.isDefault
-                          ? starColor.withValues(alpha: 0.18)
-                          : Theme.of(context).colorScheme.secondaryContainer,
-                      child: Icon(f.isDefault ? Icons.star_rounded : Icons.folder_outlined,
-                          color: f.isDefault ? starColor : null),
+                      backgroundColor: starColor.withValues(alpha: 0.18),
+                      child: const Icon(Icons.star_rounded, color: starColor),
                     ),
-                    title: Text(f.name),
-                    subtitle: Text('${f.items.length}장'),
-                    trailing: f.isDefault
-                        ? null
-                        : IconButton(
-                            tooltip: '폴더 지우기',
-                            icon: const Icon(Icons.delete_outline),
-                            onPressed: () => confirmDeleteFolder(context, f),
-                          ),
+                    title: Text(d.name),
+                    subtitle: Text('${d.items.length}장${folderCount > 0 ? ' · 폴더 $folderCount개' : ''}'),
+                    trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => FolderScreen(folderId: f.id)),
+                      MaterialPageRoute(builder: (_) => FolderScreen(folderId: d.id)),
                     ),
-                  );
-              return ListView(
-                padding: const EdgeInsets.only(bottom: 96),
-                children: [
-                  // 순서: 관심 목록 → 나의 음반 기록부 → 내가 만든 폴더들
-                  for (final f in folders.where((f) => f.isDefault)) folderTile(f),
+                  ),
                   const _LedgerTile(),
-                  const Divider(height: 1),
-                  for (final f in folders.where((f) => !f.isDefault)) folderTile(f),
-                  if (folders.length == 1)
-                    const Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Text(
-                        '아래 "새 폴더"를 눌러 나만의 폴더를 만들어 보세요.\n'
-                        '폴더가 생기면 검색 결과의 ☆을 누를 때 넣을 폴더를 고를 수 있어요.',
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
                 ],
               );
             },
@@ -80,13 +52,6 @@ class WatchlistScreen extends StatelessWidget {
         },
       ),
     );
-  }
-
-  Future<void> _create(BuildContext context) async {
-    final f = await showCreateFolderDialog(context);
-    if (f != null && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('"${f.name}" 폴더를 만들었어요')));
-    }
   }
 }
 
@@ -154,42 +119,93 @@ class FolderScreen extends StatelessWidget {
                 ),
             ],
           ),
-          body: folder.items.isEmpty
-              ? const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(32),
-                    child: Text('아직 담은 음반이 없어요.\n검색 결과에서 ☆을 눌러 담아 보세요.', textAlign: TextAlign.center),
-                  ),
+          // 폴더 만들기는 관심 목록 안에서만
+          floatingActionButton: folder.isDefault
+              ? FloatingActionButton.extended(
+                  onPressed: () => _createFolder(context),
+                  icon: const Icon(Icons.create_new_folder_outlined),
+                  label: const Text('새 폴더'),
                 )
-              : ListView.builder(
-                  itemCount: folder.items.length,
-                  itemBuilder: (context, i) {
-                    final item = folder.items[i];
-                    return Dismissible(
-                      key: ValueKey('${folder.id}-${item.id}'),
-                      direction: DismissDirection.endToStart,
-                      background: Container(
-                        alignment: Alignment.centerRight,
-                        padding: const EdgeInsets.only(right: 24),
-                        color: Theme.of(context).colorScheme.errorContainer,
-                        child: const Icon(Icons.remove_circle_outline),
-                      ),
-                      onDismissed: (_) => _removeWithUndo(context, folder, item),
-                      child: ReleaseTile(
-                        item: item,
-                        onTap: () => openRelease(context, item, remember: false),
-                        trailing: IconButton(
-                          tooltip: '이 폴더에서 빼기',
-                          icon: const Icon(Icons.close),
-                          onPressed: () => _removeWithUndo(context, folder, item),
-                        ),
-                      ),
-                    );
-                  },
-                ),
+              : null,
+          body: _body(context, folder),
         );
       },
     );
+  }
+
+  Widget _body(BuildContext context, WatchFolder folder) {
+    final store = WatchlistStore.instance;
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final subFolders = folder.isDefault ? store.folders.where((f) => !f.isDefault).toList() : <WatchFolder>[];
+
+    Widget header(String t) => Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+          child: Text(t, style: text.titleSmall?.copyWith(color: scheme.onSurfaceVariant)),
+        );
+
+    return ListView(
+      padding: EdgeInsets.only(bottom: folder.isDefault ? 96 : 16),
+      children: [
+        if (subFolders.isNotEmpty) ...[
+          header('내 폴더'),
+          for (final f in subFolders)
+            ListTile(
+              leading: CircleAvatar(
+                backgroundColor: scheme.secondaryContainer,
+                child: const Icon(Icons.folder_outlined),
+              ),
+              title: Text(f.name),
+              subtitle: Text('${f.items.length}장'),
+              trailing: IconButton(
+                tooltip: '폴더 지우기',
+                icon: const Icon(Icons.delete_outline),
+                onPressed: () => confirmDeleteFolder(context, f),
+              ),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => FolderScreen(folderId: f.id))),
+            ),
+          const Divider(height: 24),
+          header('담은 음반'),
+        ],
+        if (folder.items.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(32),
+            child: Text(
+              '아직 담은 음반이 없어요.\n검색 결과에서 ☆을 눌러 담아 보세요.'
+              '${folder.isDefault && subFolders.isEmpty ? '\n\n아래 "새 폴더"로 나만의 폴더를 만들면\n☆을 누를 때 넣을 폴더를 고를 수 있어요.' : ''}',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        for (final item in folder.items)
+          Dismissible(
+            key: ValueKey('${folder.id}-${item.id}'),
+            direction: DismissDirection.endToStart,
+            background: Container(
+              alignment: Alignment.centerRight,
+              padding: const EdgeInsets.only(right: 24),
+              color: scheme.errorContainer,
+              child: const Icon(Icons.remove_circle_outline),
+            ),
+            onDismissed: (_) => _removeWithUndo(context, folder, item),
+            child: ReleaseTile(
+              item: item,
+              onTap: () => openRelease(context, item, remember: false),
+              trailing: IconButton(
+                tooltip: '이 폴더에서 빼기',
+                icon: const Icon(Icons.close),
+                onPressed: () => _removeWithUndo(context, folder, item),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _createFolder(BuildContext context) async {
+    final f = await showCreateFolderDialog(context);
+    if (f != null && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('"${f.name}" 폴더를 만들었어요')));
+    }
   }
 
   void _removeWithUndo(BuildContext context, WatchFolder folder, SearchItem item) {

@@ -249,14 +249,29 @@ void main() {
     expect(find.text('기록하기'), findsOneWidget);
   });
 
-  testWidgets('+ 화면 순서: 관심 목록 → 음반 기록부 → 내 폴더', (tester) async {
+  testWidgets('+ 화면에는 관심 목록 → 음반 기록부만, 폴더는 관심 목록 안에서 만든다', (tester) async {
     await WatchlistStore.instance.createFolder('재즈');
     await tester.pumpWidget(const MaterialApp(home: WatchlistScreen()));
     await tester.pumpAndSettle();
-    final y = [
-      for (final t in ['관심 목록', '나의 음반 기록부', '재즈']) tester.getTopLeft(find.text(t)).dy,
-    ];
-    expect(y[0] < y[1] && y[1] < y[2], isTrue);
+    expect(tester.getTopLeft(find.text('관심 목록')).dy < tester.getTopLeft(find.text('나의 음반 기록부')).dy, isTrue);
+    expect(find.text('재즈'), findsNothing);
+    expect(find.text('새 폴더'), findsNothing);
+    expect(find.text('0장 · 폴더 1개'), findsOneWidget);
+
+    await tester.tap(find.text('관심 목록'));
+    await tester.pumpAndSettle();
+    expect(find.text('재즈'), findsOneWidget);
+    await tester.tap(find.text('새 폴더'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '시티팝');
+    await tester.tap(find.text('만들기'));
+    await tester.pumpAndSettle();
+    expect(find.text('시티팝'), findsOneWidget);
+
+    // 내가 만든 폴더 안에서는 새 폴더를 만들 수 없음
+    await tester.tap(find.text('재즈'));
+    await tester.pumpAndSettle();
+    expect(find.text('새 폴더'), findsNothing);
   });
 
   testWidgets('기록부를 열면 사용 방법이 뜨고, 다시 보지 않기를 체크하면 다음부터 안 뜬다', (tester) async {
