@@ -5,3 +5,7 @@ project_id = "vinyl_trade_app"
 # (새 Publishable 키는 JWT 가 아니라서, 켜 두면 앱 요청이 401 로 막힙니다.)
 [functions.discogs]
 verify_jwt = false
+
+# 새로 발매한 LP 목록도 로그인 없이 봐야 하므로 JWT 검사를 끕니다.
+[functions.new-releases]
+verify_jwt = false

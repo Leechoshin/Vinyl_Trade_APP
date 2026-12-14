@@ -6,13 +6,15 @@ import '../services/recent_store.dart';
 import '../services/watchlist_store.dart';
 import '../widgets/discogs_attribution.dart';
 import '../widgets/watchlist_widgets.dart';
+import 'new_releases_screen.dart';
 import 'splash_screen.dart';
 import 'watchlist_screen.dart';
 import '../util/notice.dart';
 
 /// 시작 화면 다음에 뜨는 홈 화면.
 /// - 가운데 검색창. 검색하면 검색창이 위로 올라가고 결과가 아래에 나옴
-/// - 검색창 밑: 최근 검색한 바이닐 6개 (누르면 바로 상세 화면)
+/// - 검색창 밑: '새로 발매한 LP' 버튼 (누른 신보는 Discogs 에서 바로 검색)
+/// - 그 밑: 최근 검색한 바이닐 6개 (누르면 바로 상세 화면)
 /// - 왼쪽 위 + : 관심 목록(안에서 폴더 만들기·지우기), 나의 음반 기록부
 /// - 검색 결과마다 앨범 사진 왼쪽 위에 ☆ (누르면 관심 목록에 담김)
 class SearchScreen extends StatefulWidget {
@@ -111,6 +113,14 @@ class _SearchScreenState extends State<SearchScreen> {
     }
   }
 
+  /// '새로 발매한 LP' 화면 열기. 앨범을 고르면 그 앨범을 Discogs 에서 검색
+  Future<void> _openNewReleases() async {
+    final q = await NewReleasesScreen.open(context);
+    if (!mounted || q == null || q.trim().isEmpty) return;
+    _query.text = q;
+    await _search();
+  }
+
   /// 검색창을 비우고 처음 화면(가운데 검색창 + 최근 검색)으로
   void _reset() {
     setState(() {
@@ -160,6 +170,15 @@ class _SearchScreenState extends State<SearchScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: _searchField(context),
               ),
+              if (!_searched)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: FilledButton.tonalIcon(
+                    onPressed: _openNewReleases,
+                    icon: const Icon(Icons.new_releases_outlined),
+                    label: const Text(NewReleasesScreen.title),
+                  ),
+                ),
               Expanded(child: _searched ? _results(context) : _recentSection(context)),
               if (_searched && _items.isNotEmpty)
                 DataProvidedByDiscogs(
