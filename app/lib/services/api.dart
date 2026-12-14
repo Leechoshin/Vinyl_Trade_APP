@@ -38,14 +38,10 @@ class Api {
   static Future<DiscogsPrices> prices(int id) async =>
       DiscogsPrices.fromJson(await _discogs({'action': 'prices', 'id': id}));
 
-  // ---------------- 새로 발매한 LP (MusicBrainz, 서버 함수 경유) ----------------
-  /// [day] 하루에 나온 바이닐 LP. [koreaOnly] 이면 국내 발매만.
-  static Future<NewReleaseDay> newReleases(DateTime day, {bool koreaOnly = false}) async {
-    final res = await _db.functions.invoke('new-releases', body: {
-      'date': dayKey(day),
-      if (koreaOnly) 'country': 'KR',
-    });
-    return NewReleaseDay.fromJson(Map<String, dynamic>.from(res.data as Map));
+  // ---------------- 새로 발매한 LP (국내 발매, 예스24, 서버 함수 경유) ----------------
+  static Future<List<NewRelease>> newReleases() async {
+    final res = await _db.functions.invoke('new-releases', body: const <String, dynamic>{});
+    return parseNewReleases(Map<String, dynamic>.from(res.data as Map));
   }
 
   // ---------------- 국내 거래가 ----------------
