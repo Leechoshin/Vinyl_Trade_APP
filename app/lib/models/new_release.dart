@@ -1,66 +1,58 @@
-/// 새로 발매한 LP 한 장 (new-releases 서버 함수, MusicBrainz)
+/// 새로 발매한 국내 LP 한 장 (new-releases 서버 함수, 예스24)
 class NewRelease {
   NewRelease.fromJson(Map<String, dynamic> j)
-      : id = j['id'] as String,
+      : id = '${j['id']}',
         artist = j['artist'] as String? ?? '',
         title = j['title'] as String? ?? '',
         date = DateTime.parse(j['date'] as String),
-        type = j['type'] as String?,
-        countries = List<String>.from(j['countries'] as List? ?? const []),
         label = j['label'] as String?,
-        catno = j['catno'] as String?,
-        formats = List<String>.from(j['formats'] as List? ?? const []),
+        priceStandard = (j['priceStandard'] as num?)?.toInt(),
+        priceSales = (j['priceSales'] as num?)?.toInt(),
         cover = j['cover'] as String?,
-        musicbrainzUrl = j['musicbrainzUrl'] as String?,
-        searchQuery = j['searchQuery'] as String? ?? '${j['artist'] ?? ''} ${j['title'] ?? ''}'.trim();
+        link = j['link'] as String? ?? 'https://www.yes24.com/product/goods/${j['id']}';
 
   final String id;
   final String artist;
   final String title;
+
+  /// 발매일
   final DateTime date;
-  final String? type;
-  final List<String> countries;
+
+  /// 발매사
   final String? label;
-  final String? catno;
-  final List<String> formats;
+
+  /// 정가 (원)
+  final int? priceStandard;
+
+  /// 예스24 판매가 (원)
+  final int? priceSales;
   final String? cover;
-  final String? musicbrainzUrl;
 
-  /// 누르면 이 검색어로 Discogs 시세를 찾아요
-  final String searchQuery;
-
-  /// "정규 앨범 · 12" Vinyl x2 · KR · 레이블"
-  String get subtitle => [
-        typeKo(type),
-        formats.join(', '),
-        countries.join(', '),
-        label,
-      ].whereType<String>().where((s) => s.trim().isNotEmpty).join(' · ');
+  /// 예스24 상품 페이지
+  final String link;
 }
-
-/// MusicBrainz 앨범 종류를 한국어로
-String? typeKo(String? type) => switch (type) {
-      'Album' => '정규',
-      'EP' => 'EP',
-      'Single' => '싱글',
-      'Broadcast' => '방송',
-      null => null,
-      _ => type,
-    };
 
 /// 하루치 신보
 class NewReleaseDay {
   NewReleaseDay(this.date, this.items);
 
-  NewReleaseDay.fromJson(Map<String, dynamic> j)
-      : date = DateTime.parse(j['date'] as String),
-        items = (j['items'] as List? ?? const [])
-            .map((e) => NewRelease.fromJson(Map<String, dynamic>.from(e as Map)))
-            .toList();
-
   final DateTime date;
   final List<NewRelease> items;
 }
+
+/// 서버 응답 → 발매일별 묶음 (날짜 새것부터, 발매 예정이 맨 위)
+List<NewReleaseDay> groupByDay(List<NewRelease> items) {
+  final map = <DateTime, List<NewRelease>>{};
+  for (final r in items) {
+    final d = DateTime(r.date.year, r.date.month, r.date.day);
+    map.putIfAbsent(d, () => []).add(r);
+  }
+  final days = map.keys.toList()..sort((a, b) => b.compareTo(a));
+  return [for (final d in days) NewReleaseDay(d, map[d]!)];
+}
+
+List<NewRelease> parseNewReleases(Map<String, dynamic> j) =>
+    (j['items'] as List? ?? const []).map((e) => NewRelease.fromJson(Map<String, dynamic>.from(e as Map))).toList();
 
 /// 날짜 머리글: "오늘 · 12월 14일 (월)", "어제 · 12월 13일 (일)", "12월 11일 (금)", 해가 다르면 "2025년 12월 31일 (수)"
 String dayHeader(DateTime day, DateTime today) {
@@ -74,7 +66,3 @@ String dayHeader(DateTime day, DateTime today) {
   if (diff < 0) return '발매 예정 · $base';
   return base;
 }
-
-/// 서버에 보내는 날짜 글자 (YYYY-MM-DD)
-String dayKey(DateTime d) =>
-    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';

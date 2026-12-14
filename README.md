@@ -19,7 +19,7 @@
 | --- | --- |
 | `supabase/migrations/` | DB: 판매처 목록, 거래가와 신고, 시세 요약 함수, Discogs 캐시, 환율, 권한(RLS) |
 | `supabase/functions/discogs/` | Discogs 프록시: 검색·발매반·시세, 캐시, 원화 환산. Discogs 토큰은 여기에만 있음 |
-| `supabase/functions/new-releases/` | 새로 발매한 LP: MusicBrainz 에서 날짜별 바이닐 신보, 캐시 (비밀 값 없음) |
+| `supabase/functions/new-releases/` | 새로 발매한 LP: 예스24 OpenAPI 에서 국내 LP 신보와 정가, 1시간 캐시 |
 | `supabase/functions/update-fx/` | 하루 한 번 환율 저장 (한국수출입은행 API) |
 | `supabase/tests/` | DB 테스트 19개 |
 | `supabase/functions/_shared/pricing.test.ts` | 등급 대응·원화 환산 테스트 5개 |
@@ -44,9 +44,9 @@
    supabase functions deploy discogs --no-verify-jwt
    supabase functions deploy new-releases --no-verify-jwt
    supabase functions deploy update-fx
-   supabase secrets set DISCOGS_TOKEN=<Discogs 토큰> KOREAEXIM_API_KEY=<환율 API 키>
+   supabase secrets set DISCOGS_TOKEN=<Discogs 토큰> KOREAEXIM_API_KEY=<환율 API 키> YES24_API_KEY=<예스24 API 키>
    ```
-   - `new-releases` 함수는 홈 화면 '새로 발매한 LP'에 쓰여요. MusicBrainz(무료 음반 DB)에서 날짜별 신보를 가져오고, 비밀 값은 필요 없어요.
+   - `new-releases` 함수는 홈 화면 '새로 발매한 LP'에 쓰여요. 예스24 OpenAPI(무료)에서 국내 LP 신보와 정가를 가져와요. 비밀 값 `YES24_API_KEY`가 필요해요 ([예스24 Developers](https://developers.yes24.com/docs/apikey)에서 바로 발급). 예스24 약관상 화면에 출처(예스24)와 상품 링크를 꼭 보여 줘야 해요.
    - `discogs` 함수는 로그인 없이 검색해야 하므로 `--no-verify-jwt`로 올립니다. 이게 없으면 새 Publishable 키로는 401이 납니다.
    - 비밀 값은 대시보드의 **Edge Functions → Secrets**에서 넣어도 됩니다.
    - Discogs 토큰: Discogs 계정 → Settings → Developers → Generate token

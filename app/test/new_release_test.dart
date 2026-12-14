@@ -12,31 +12,20 @@ void main() {
     expect(dayHeader(DateTime(2026, 12, 18), today), '발매 예정 · 12월 18일 (금)');
   });
 
-  test('서버에 보내는 날짜는 YYYY-MM-DD', () {
-    expect(dayKey(DateTime(2026, 1, 5)), '2026-01-05');
-  });
-
-  test('서버 응답 읽기와 한 줄 설명', () {
-    final day = NewReleaseDay.fromJson({
-      'date': '2026-12-11',
+  test('서버 응답을 읽어 발매일별로 묶는다 (새 날짜부터)', () {
+    final items = parseNewReleases({
       'items': [
-        {
-          'id': 'abc',
-          'artist': 'IU',
-          'title': 'Album',
-          'date': '2026-12-11',
-          'type': 'Album',
-          'countries': ['KR'],
-          'label': 'EDAM',
-          'formats': ['12" Vinyl x2'],
-          'cover': 'https://coverartarchive.org/release/abc/front-250',
-          'searchQuery': 'IU Album',
-        }
+        {'id': '1', 'artist': 'A', 'title': 'a [LP]', 'date': '2026-12-11', 'priceStandard': 45000, 'priceSales': 40500},
+        {'id': '2', 'artist': 'B', 'title': 'b [LP]', 'date': '2026-12-20'},
+        {'id': '3', 'artist': 'C', 'title': 'c [LP]', 'date': '2026-12-11'},
       ],
     });
-    expect(day.date, DateTime(2026, 12, 11));
-    final r = day.items.single;
-    expect(r.subtitle, '정규 · 12" Vinyl x2 · KR · EDAM');
-    expect(r.searchQuery, 'IU Album');
+    final days = groupByDay(items);
+    expect(days.map((d) => d.date), [DateTime(2026, 12, 20), DateTime(2026, 12, 11)]);
+    expect(days[1].items.map((r) => r.id), ['1', '3']);
+    expect(items.first.priceStandard, 45000);
+    expect(items.first.priceSales, 40500);
+    expect(items[1].priceStandard, isNull);
+    expect(items[1].link, contains('goods/2'));
   });
 }
